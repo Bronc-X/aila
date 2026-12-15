@@ -2,7 +2,11 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Concept, ModelRun, StorageDiagnostics } from "./types";
 
-export const runsDir = process.env.LUSIE_RUNS_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "lusie", "runs");
+export const runsDir = process.env.LUSIE_RUNS_DIR ?? (
+  process.env.VERCEL
+    ? path.join("/tmp", "lusie", "runs")
+    : path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "lusie", "runs")
+);
 
 function getStorageConfig() {
   const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.NEXT_PUBLIC_LUSIE_SUPABASE_URL ?? "").replace(/\/+$/, "");
@@ -183,10 +187,17 @@ export async function persistConceptImages(runId: string, concepts: Concept[]) {
         };
       }
 
+      if (!upload.url) {
+        return {
+          ...concept,
+          imageUrl: concept.imageUrl
+        };
+      }
+
       return {
         ...concept,
         imageDataUrl: concept.imageUrl,
-        imageUrl: upload.url ?? concept.imageUrl
+        imageUrl: upload.url
       };
     })
   );
@@ -256,7 +267,8 @@ async function uploadStorageObject(
       Authorization: `Bearer ${config.supabaseStorageKey}`,
       "Content-Type": file.contentType
     },
-    body: new Uint8Array(file.bytes)
+    body: new Uint8Array(file.bytes),
+    signal: AbortSignal.timeout(8000)
   }).catch((error) => {
     const detail = error instanceof Error ? error.message : "unknown network error";
     return { error: `Lusie Supabase Storage upload failed before response: ${detail}`, status: 0 };
@@ -295,7 +307,8 @@ async function ensureStorageBucket() {
       public: true,
       file_size_limit: 10485760,
       allowed_mime_types: ["image/png", "image/jpeg", "image/webp"]
-    })
+    }),
+    signal: AbortSignal.timeout(8000)
   }).catch((error) => {
     const detail = error instanceof Error ? error.message : "unknown network error";
     return { error: `Lusie Supabase bucket ensure failed before response: ${detail}` };
@@ -330,6 +343,7 @@ async function saveRunToSupabase(run: ModelRun) {
         "Content-Type": "application/json",
         Prefer: "resolution=merge-duplicates,return=minimal"
       },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         id: run.runId,
         run_id: run.runId,
@@ -409,32 +423,38 @@ async function listRunsFromSupabase(limit: number): Promise<{ configured: boolea
 
   if (!config.supabaseUrl || !restKey) return { configured: false, error: "supabase_not_configured", runs: [] };
 
-  const metadataResponse = await fetch(`${config.supabaseUrl}/rest/v1/toybox_history?status=eq.ready&select=run_id,input,selected_concept_id,status,created_at,updated_at&order=updated_at.desc&limit=${limit}`, {
-    headers: {
-      apikey: restKey,
-      Authorization: `Bearer ${restKey}`
-    }
-  });
+  try {
+    const metadataResponse = await fetch(`${config.supabaseUrl}/rest/v1/toybox_history?status=eq.ready&select=run_id,input,selected_concept_id,status,created_at,updated_at&order=updated_at.desc&limit=${limit}`, {
+      headers: {
+        apikey: restKey,
+        Authorization: `Bearer ${restKey}`
+      }
+    });
 
-  if (!metadataResponse.ok) return { configured: true, error: await formatSupabaseListError(metadataResponse), runs: [] };
+    if (!metadataResponse.ok) return { configured: true, error: await formatSupabaseListError(metadataResponse), runs: [] };
 
-  const metadataRows = (await metadataResponse.json()) as SupabaseHistorySummaryRow[];
-  const deliverableRows = metadataRows.filter((row) => {
-    const files = getSupabaseHistoryFiles(row.input);
-    return row.run_id && (files.stl || files.stlSourceUrl || files.stlPersisted);
-  });
+    const metadataRows = (await metadataResponse.json()) as SupabaseHistorySummaryRow[];
+    const deliverableRows = metadataRows.filter((row) => {
+      const files = getSupabaseHistoryFiles(row.input);
+      return row.run_id && (files.stl || files.stlSourceUrl || files.stlPersisted);
+    });
 
-  const detailRows = await Promise.all(
-    deliverableRows.map(async (row) => loadHistoryRowFromSupabase(row, restKey, config.supabaseUrl))
-  );
+    const detailRows = await Promise.all(
+      deliverableRows.map(async (row) => loadHistoryRowFromSupabase(row, restKey, config.supabaseUrl))
+    );
 
-  return {
-    configured: true,
-    runs: detailRows
-      .filter((row): row is SupabaseHistoryRow => Boolean(row))
-      .map((row) => runFromHistoryRow(row.run_id ?? "", row))
-      .filter((run) => run.status === "Ready")
-  };
+    return {
+      configured: true,
+      runs: detailRows
+        .filter((row): row is SupabaseHistoryRow => Boolean(row))
+        .map((row) => runFromHistoryRow(row.run_id ?? "", row))
+        .filter((run) => run.status === "Ready")
+    };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown network error";
+    console.warn(`Lusie Supabase history list failed before response: ${detail}`);
+    return { configured: true, error: "supabase_network_error", runs: [] };
+  }
 }
 
 type SupabaseHistorySummaryRow = Omit<SupabaseHistoryRow, "concepts">;

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import DeepEvolutionsCaseDirectory from "@/components/site/DeepEvolutionsCaseDirectory";
 
 import styles from "./case-library.module.css";
 import type {
@@ -343,6 +344,8 @@ export default function CaseLibraryClient({
         </section>
 
         <ProjectArchive projects={projectRecords} />
+
+        <DeepEvolutionsCaseDirectory tone="night" compact />
 
         <footer className={styles.footer}>
           <span>AILA / 项目与 Demo</span>

@@ -10,6 +10,15 @@ interface OpenAIImageResponse {
   data?: OpenAIImageItem[];
 }
 
+interface OpenAIResponsesImageCall {
+  type?: string;
+  result?: string;
+}
+
+interface OpenAIResponsesResponse {
+  output?: OpenAIResponsesImageCall[];
+}
+
 interface OpenAiConceptOptions {
   onConceptDone?: (concept: Concept, index: number, total: number) => void;
 }
@@ -17,23 +26,17 @@ interface OpenAiConceptOptions {
 type ImageFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 export async function openAiConcepts(input: ModelRequest, runId: string, options: OpenAiConceptOptions = {}, imageFetch: ImageFetch = fetch): Promise<Concept[]> {
-  const apiKey = process.env.OPENAI_API_KEY ?? process.env.GPT_API_KEY;
-  const baseUrl = (process.env.OPENAI_BASE_URL ?? process.env.GPT_API_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "");
-  const model = process.env.OPENAI_IMAGE_MODEL ?? process.env.GPT_IMAGE_MODEL ?? "gpt-image-2";
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is missing");
-  }
+  const config = getImageProviderConfig();
 
   const variants: Array<"A" | "B"> = ["A", "B"];
   let completed = 0;
-  const concepts = await Promise.all(
-    variants.map(async (variant) => {
-      const concept = await generateConcept(input, variant, baseUrl, apiKey, model, imageFetch);
-      completed += 1;
-      options.onConceptDone?.(concept, completed, variants.length);
-      return concept;
-    })
-  );
+  const concepts: Concept[] = [];
+  for (const variant of variants) {
+    const concept = await generateConcept(input, variant, config, imageFetch);
+    completed += 1;
+    options.onConceptDone?.(concept, completed, variants.length);
+    concepts.push(concept);
+  }
 
   return concepts.map((concept) => ({ ...concept, id: `${concept.id}-${runId.slice(0, 6)}` }));
 }
@@ -41,35 +44,49 @@ export async function openAiConcepts(input: ModelRequest, runId: string, options
 async function generateConcept(
   input: ModelRequest,
   variant: "A" | "B",
-  baseUrl: string,
-  apiKey: string,
-  model: string,
+  config: ImageProviderConfig,
   imageFetch: ImageFetch
 ): Promise<Concept> {
   const prompt = buildImagePrompt(input, variant);
-  const response = await imageFetch(`${baseUrl}/images/generations`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model,
-      prompt,
-      size: "1024x1024"
-    })
-  });
+  const response = config.wireApi === "responses"
+    ? await fetchWithTransientRetry(imageFetch, `${config.baseUrl}/responses`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: config.model,
+          input: prompt,
+          tools: [{ type: "image_generation", action: "generate" }],
+          reasoning: { effort: config.reasoningEffort },
+          store: false
+        })
+      })
+    : await fetchWithTransientRetry(imageFetch, `${config.baseUrl}/images/generations`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: config.model,
+          prompt,
+          size: "1024x1024"
+        })
+      });
 
   if (!response.ok) {
     const detail = await response.text();
     throw new Error(`OpenAI image generation failed: ${response.status} ${detail}`);
   }
 
-  const json = (await response.json()) as OpenAIImageResponse;
-  const image = json.data?.[0];
-  const imageUrl = image?.b64_json
-    ? `data:image/png;base64,${image.b64_json}`
-    : image?.url;
+  const json = (await response.json()) as OpenAIImageResponse & OpenAIResponsesResponse;
+  const imageUrl = config.wireApi === "responses"
+    ? responseImageDataUrl(json)
+    : json.data?.[0]?.b64_json
+      ? `data:image/png;base64,${json.data[0].b64_json}`
+      : json.data?.[0]?.url;
 
   if (!imageUrl) {
     throw new Error("OpenAI image generation returned no image");
@@ -85,30 +102,47 @@ async function generateConcept(
 }
 
 export async function reviseOpenAiConcept(input: ModelRequest, concept: Concept, instruction: string, imageFetch: ImageFetch = fetch): Promise<Concept> {
-  const apiKey = process.env.OPENAI_API_KEY ?? process.env.GPT_API_KEY;
-  const baseUrl = (process.env.OPENAI_BASE_URL ?? process.env.GPT_API_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "");
-  const model = process.env.OPENAI_IMAGE_MODEL ?? process.env.GPT_IMAGE_MODEL ?? "gpt-image-2";
+  const config = getImageProviderConfig();
   const trimmed = instruction.trim();
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is missing");
-  }
   if (!trimmed) {
     throw new Error("请先写下想修改的地方。");
   }
 
   const prompt = buildRevisionPrompt(input, concept, trimmed);
-  const response = await imageFetch(`${baseUrl}/images/edits`, await buildImageEditRequest(apiKey, model, prompt, concept.imageDataUrl ?? concept.imageUrl, imageFetch));
+  const response = config.wireApi === "responses"
+    ? await fetchWithTransientRetry(imageFetch, `${config.baseUrl}/responses`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: config.model,
+          input: [{
+            role: "user",
+            content: [
+              { type: "input_text", text: prompt },
+              { type: "input_image", image_url: concept.imageDataUrl ?? concept.imageUrl }
+            ]
+          }],
+          tools: [{ type: "image_generation", action: "edit" }],
+          reasoning: { effort: config.reasoningEffort },
+          store: false
+        })
+      })
+    : await imageFetch(`${config.baseUrl}/images/edits`, await buildImageEditRequest(config.apiKey, config.model, prompt, concept.imageDataUrl ?? concept.imageUrl, imageFetch));
 
   if (!response.ok) {
     const detail = await response.text();
     throw new Error(`OpenAI image revision failed: ${response.status} ${detail}`);
   }
 
-  const json = (await response.json()) as OpenAIImageResponse;
-  const image = json.data?.[0];
-  const imageUrl = image?.b64_json
-    ? `data:image/png;base64,${image.b64_json}`
-    : image?.url;
+  const json = (await response.json()) as OpenAIImageResponse & OpenAIResponsesResponse;
+  const imageUrl = config.wireApi === "responses"
+    ? responseImageDataUrl(json)
+    : json.data?.[0]?.b64_json
+      ? `data:image/png;base64,${json.data[0].b64_json}`
+      : json.data?.[0]?.url;
 
   if (!imageUrl) {
     throw new Error("OpenAI image revision returned no image");
@@ -121,6 +155,51 @@ export async function reviseOpenAiConcept(input: ModelRequest, concept: Concept,
     prompt,
     feedback: `已按你的描述调整：${trimmed}`
   };
+}
+
+interface ImageProviderConfig {
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  reasoningEffort: string;
+  wireApi: "images" | "responses";
+}
+
+function getImageProviderConfig(): ImageProviderConfig {
+  const apiKey = process.env.OPENAI_API_KEY ?? process.env.GPT_API_KEY;
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY is missing");
+  }
+
+  const wireApi = (process.env.OPENAI_WIRE_API ?? "responses").trim().toLowerCase();
+  return {
+    apiKey,
+    baseUrl: (process.env.OPENAI_BASE_URL ?? process.env.GPT_API_BASE_URL ?? "https://testvideo.site/v1").replace(/\/+$/, ""),
+    model: process.env.OPENAI_IMAGE_MODEL ?? process.env.GPT_IMAGE_MODEL ?? process.env.OPENAI_MODEL ?? "gpt-5.5",
+    reasoningEffort: process.env.OPENAI_REASONING_EFFORT ?? "xhigh",
+    wireApi: wireApi === "images" ? "images" : "responses"
+  };
+}
+
+function responseImageDataUrl(json: OpenAIResponsesResponse) {
+  const result = json.output?.find((item) => item.type === "image_generation_call")?.result;
+  return result ? `data:image/png;base64,${result}` : undefined;
+}
+
+async function fetchWithTransientRetry(imageFetch: ImageFetch, url: string, init: RequestInit) {
+  const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await imageFetch(url, init);
+    if (response.ok || !retryableStatuses.has(response.status) || attempt === 2) {
+      return response;
+    }
+
+    await response.text().catch(() => "");
+    await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+  }
+
+  throw new Error("OpenAI image request failed after retries");
 }
 
 function conceptFeedback(input: ModelRequest, variant: "A" | "B") {

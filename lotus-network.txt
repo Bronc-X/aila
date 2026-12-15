@@ -1,0 +1,31 @@
+4. [GET] http://localhost:3420/_next/image?url=%2Falma-verified-pill-badge.png&w=640&q=75
+5. [GET] http://localhost:3420/_next/image?url=%2Fbrand%2Ftoni-lotus%2Flotus-runtime-hero.png&w=640&q=75
+6. [GET] http://localhost:3420/_next/static/chunks/%5Broot-of-the-server%5D__0vnk73u._.css
+7. [GET] http://localhost:3420/_next/static/chunks/app_components_LegacyPageMotionShell_module_1ejjhzt.css
+8. [GET] http://localhost:3420/_next/static/chunks/app_0snrx0t._.css
+9. [GET] http://localhost:3420/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xx01vv._.js
+10. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jm.js
+11. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js
+12. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-6._.js
+13. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js
+14. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_dist_client_0r5nbpw._.js
+15. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_dist_1ybzpk2._.js
+16. [GET] http://localhost:3420/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqw._.js
+17. [GET] http://localhost:3420/_next/static/chunks/_1anvha4._.js
+18. [GET] http://localhost:3420/_next/static/chunks/turbopack-_01_ro95._.js
+19. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_1-jpzir._.js
+20. [GET] http://localhost:3420/_next/static/chunks/node_modules_motion-dom_dist_es_14228j4._.js
+21. [GET] http://localhost:3420/_next/static/chunks/node_modules_framer-motion_dist_es_1_a7n4k._.js
+22. [GET] http://localhost:3420/_next/static/chunks/node_modules_02e_078._.js
+23. [GET] http://localhost:3420/_next/static/chunks/components_slides_PresenterHub_tsx_1kobukj._.js
+24. [GET] http://localhost:3420/_next/static/chunks/app_layout_tsx_007e4b2._.js
+25. [GET] http://localhost:3420/_next/static/chunks/node_modules_1ojr8q9._.js
+26. [GET] http://localhost:3420/_next/static/chunks/app_components_01qyqvv._.js
+27. [GET] http://localhost:3420/_next/static/chunks/app_work_layout_tsx_09ehm12._.js
+28. [GET] http://localhost:3420/_next/static/chunks/node_modules_next_dist_client_components_builtin_global-error_09ehm12.js
+29. [GET] http://localhost:3420/_next/static/chunks/_1v7w9ch._.js
+30. [GET] http://localhost:3420/_next/static/chunks/app_work_%5Bslug%5D_page_tsx_0pa1-dx._.js
+31. [GET] http://localhost:3420/_next/image?url=%2Fbrand%2Ftoni-lotus%2Flotus-runtime-visual-system-board.png&w=640&q=75
+32. [GET] http://localhost:3420/_next/image?url=%2Fbrand%2Ftoni-lotus%2Flotus-runtime-motion-master.png&w=640&q=75
+
+Note: 3 static requests not shown, run with "static" option to see them.

@@ -19,7 +19,8 @@ await run(process.execPath, [
   path.join("scripts", "now-page.test.mjs"),
   path.join("scripts", "ai-pm-prep-page.test.mjs"),
   path.join("scripts", "toni-universe.test.mjs"),
-  path.join("scripts", "tools-showcase.test.mjs")
+  path.join("scripts", "tools-showcase.test.mjs"),
+  path.join("scripts", "case-library.test.mjs")
 ]);
 await run(process.execPath, [nextBin, "build"]);
 
@@ -57,6 +58,8 @@ try {
   await expectOk("/work/training-system");
   await expectHandshake();
   await expectValidationGuard();
+  await expectFdeWorkflow("crossborder", "销售负责人审批");
+  await expectFdeWorkflow("immigration", "顾问审批预评估");
   console.log("Lusie baseline passed.");
 } finally {
   stopServer(server);
@@ -175,6 +178,63 @@ async function expectValidationGuard() {
   if (response.status !== 400 || !json?.reasons?.includes("target_length_out_of_range")) {
     throw new Error("Lusie concepts API validation guard did not fire.");
   }
+}
+
+async function expectFdeWorkflow(workflowKey, approvalStep) {
+  const created = await fetch(`${baseUrl}/api/workflows/runs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ workflowKey }),
+  });
+  const createdPayload = await created.json();
+
+  if (created.status !== 201 || !createdPayload?.run?.runId) {
+    throw new Error(`${workflowKey} workflow did not create a run.`);
+  }
+
+  let run = createdPayload.run;
+  for (let attempt = 0; attempt < 20 && run.status !== "waiting_review"; attempt += 1) {
+    run = await advanceFdeRun(run.runId, "advance");
+  }
+
+  const activeStep = run.steps?.[run.activeIndex];
+  if (run.status !== "waiting_review" || activeStep?.name !== approvalStep) {
+    throw new Error(`${workflowKey} workflow did not reach ${approvalStep}.`);
+  }
+
+  run = await advanceFdeRun(run.runId, "approve");
+  for (let attempt = 0; attempt < 20 && run.status !== "completed"; attempt += 1) {
+    run = await advanceFdeRun(run.runId, "advance");
+  }
+
+  if (
+    run.status !== "completed" ||
+    !Array.isArray(run.events) ||
+    run.events.length < run.steps.length ||
+    !Array.isArray(run.artifacts) ||
+    run.artifacts.length === 0 ||
+    !run.finalResult
+  ) {
+    throw new Error(`${workflowKey} workflow did not complete with events, artifacts, and a final result.`);
+  }
+}
+
+async function advanceFdeRun(runId, action) {
+  const response = await fetch(
+    `${baseUrl}/api/workflows/runs/${encodeURIComponent(runId)}/action`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    }
+  );
+  const payload = await response.json();
+
+  if (!response.ok || !payload?.run) {
+    throw new Error(`FDE workflow action ${action} failed for ${runId}.`);
+  }
+
+  return payload.run;
 }
 
 function pushLog(logs, chunk) {

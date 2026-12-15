@@ -10,6 +10,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import DeepEvolutionsCaseDirectory from "@/components/site/DeepEvolutionsCaseDirectory";
+import PublicNav from "@/components/site/PublicNav";
 import styles from "../site.module.css";
 import ArchiveCaseGallery from "./ArchiveCaseGallery";
 import RecentCaseGallery from "./RecentCaseGallery";
@@ -52,18 +54,7 @@ const pendingProjects = workItems.filter((item) => item.evidenceStatus === "pend
 export default function WorkPage() {
   return (
     <main className={styles.page}>
-      <nav className={styles.nav}>
-        <Link href="/" className={styles.brand}>
-          <span>T</span>
-          Toni
-        </Link>
-        <div className={styles.links}>
-          <Link href="/work">作品</Link>
-          <Link href="/tools">工具</Link>
-          <Link href="/work">案例</Link>
-          <Link href="/contact">关于 / 联系</Link>
-        </div>
-      </nav>
+      <PublicNav />
 
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
@@ -142,6 +133,8 @@ export default function WorkPage() {
       <section className={styles.darkBand}>
         <h2>近期企业案例</h2>
       </section>
+
+      <DeepEvolutionsCaseDirectory id="deep-evolutions-cases" />
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>

@@ -1,0 +1,63 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - navigation "FDE Delivery Galaxy navigation" [ref=e3]:
+      - link "Toni" [ref=e4] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e5]: TONI // FDE DELIVERY GALAXY
+      - generic [ref=e7]:
+        - link "作品" [ref=e8] [cursor=pointer]:
+          - /url: /work
+        - link "工具" [ref=e9] [cursor=pointer]:
+          - /url: /tools
+        - link "陪跑" [ref=e10] [cursor=pointer]:
+          - /url: /work/training-system
+        - link "关于 / 联系" [ref=e11] [cursor=pointer]:
+          - /url: /contact
+    - generic [ref=e12]: 已选择：企业 FDE
+    - generic [ref=e13]:
+      - region "Enterprise FDE cosmic relationship map" [ref=e14]:
+        - generic [ref=e15]:
+          - group "FDE 宇宙节点"
+      - generic [ref=e16]:
+        - heading "企业 FDE 图谱" [level=1] [ref=e17]
+        - generic [ref=e18]:
+          - generic [ref=e20]: 当前视图
+          - strong [ref=e21]: 企业 FDE
+        - searchbox "查找 FDE 宇宙节点" [ref=e26]
+        - group "FDE galaxy layer filters" [ref=e27]:
+          - button "全局 ALL" [pressed] [ref=e28] [cursor=pointer]
+          - button "交付链 DELIVERY" [ref=e31] [cursor=pointer]
+          - button "业务板块 BUSINESS" [ref=e34] [cursor=pointer]
+          - button "合作模式 COMMERCIAL" [ref=e37] [cursor=pointer]
+          - button "项目 PROOF" [ref=e40] [cursor=pointer]
+        - generic [ref=e43]:
+          - generic [ref=e44]
+          - generic [ref=e46]
+          - generic [ref=e48]
+          - generic [ref=e50]
+      - generic [ref=e52]:
+        - button "返回全局" [ref=e53] [cursor=pointer]
+        - paragraph [ref=e58]: 拖动旋转 · 滚轮缩放 · 首次聚焦 · 再次进入
+      - region "FDE delivery chain" [ref=e59]:
+        - generic [ref=e60]:
+          - generic [ref=e61]: DELIVERY SPINE
+          - strong [ref=e62]: 免费诊断 → 业务流解析 → 报价组队 → 三周交付 → 迭代飞轮
+        - generic [ref=e63]:
+          - button "01 免费诊断" [ref=e64] [cursor=pointer]
+          - button "02 业务流解析" [ref=e68] [cursor=pointer]
+          - button "03 报价组队" [ref=e72] [cursor=pointer]
+          - button "04 三周交付" [ref=e76] [cursor=pointer]
+          - button "05 迭代飞轮" [ref=e80] [cursor=pointer]
+    - complementary "Toni 的个人轨道" [ref=e84]:
+      - generic [ref=e85]: PERSONAL ORBIT
+      - generic [ref=e87]:
+        - link "进入 Taiga 的房间" [ref=e88] [cursor=pointer]:
+          - /url: /pet/taiga
+          - generic [ref=e92]
+        - link "进入航模项目" [ref=e98] [cursor=pointer]:
+          - /url: /lusie
+          - generic [ref=e100]
+  - link "Open Toni Alma verification badge" [ref=e106] [cursor=pointer]:
+    - /url: https://github.com/yetone/alma-releases/issues/56
+    - img "Toni verified on Alma" [ref=e107]
+  - alert [ref=e139]

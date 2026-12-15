@@ -1,0 +1,28 @@
+- generic [active] [ref=e1]:
+  - main [ref=e4]:
+    - navigation "企业 FDE 页面导航" [ref=e5]:
+      - link "Toni" [ref=e6] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e7]:
+        - link "十大模块" [ref=e8] [cursor=pointer]:
+          - /url: "#modules"
+        - link "交付节奏" [ref=e9] [cursor=pointer]:
+          - /url: "#delivery"
+        - link "合作方式" [ref=e10] [cursor=pointer]:
+          - /url: "#commercial"
+        - link "联系" [ref=e11] [cursor=pointer]:
+          - /url: /contact
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - generic [ref=e14]: TONI / ENTERPRISE FDE
+        - heading "企业 FDE" [level=1] [ref=e15]
+        - paragraph [ref=e16]: 进现场，接数据，改流程，交付生产系统。
+        - generic [ref=e17]
+        - generic [ref=e23]
+      - figure "DATA PIPELINE 采入 → 清洗 → 解析 → 复核 → 看板 → 复用" [ref=e33]:
+        - img "企业数据从多平台进入采入、清洗、解析、治理和复用流程的 FDE 主视觉" [ref=e34]
+        - generic [ref=e35]
+  - link "Open Toni Alma verification badge" [ref=e402] [cursor=pointer]:
+    - /url: https://github.com/yetone/alma-releases/issues/56
+    - img "Toni verified on Alma" [ref=e403]
+  - alert [ref=e404]

@@ -1,0 +1,47 @@
+{
+  "images": [
+    {
+      "src": "https://www.toni.asia/_next/image?url=%2Ffde%2Ffde-enterprise-operating-system-v1.png&w=1080&q=75",
+      "complete": true,
+      "naturalWidth": 835,
+      "naturalHeight": 470,
+      "alt": "企业数据从多平台进入采入、清洗、解析、治理和复用流程的 FDE 主视觉"
+    },
+    {
+      "src": "https://www.toni.asia/_next/image?url=%2Fcases%2Fecommerce_dashboard_1775101771068.png&w=3840&q=75",
+      "complete": false,
+      "naturalWidth": 0,
+      "naturalHeight": 0,
+      "alt": "BI 与经营中台"
+    },
+    {
+      "src": "https://www.toni.asia/_next/image?url=%2Fcases%2Fservice_knowledge_1775101783025.png&w=3840&q=75",
+      "complete": false,
+      "naturalWidth": 0,
+      "naturalHeight": 0,
+      "alt": "智能客服与知识"
+    },
+    {
+      "src": "https://www.toni.asia/_next/image?url=%2Fcases%2Findustry_manufacturing_1775101754129.png&w=3840&q=75",
+      "complete": false,
+      "naturalWidth": 0,
+      "naturalHeight": 0,
+      "alt": "工业现场与终端"
+    },
+    {
+      "src": "https://www.toni.asia/_next/image?url=%2Fcases%2Fmedia_creator_1775101804245.png&w=3840&q=75",
+      "complete": false,
+      "naturalWidth": 0,
+      "naturalHeight": 0,
+      "alt": "内容生产与分发"
+    },
+    {
+      "src": "https://www.toni.asia/_next/image?url=%2Falma-verified-pill-badge.png&w=640&q=75",
+      "complete": true,
+      "naturalWidth": 259,
+      "naturalHeight": 86,
+      "alt": "Toni verified on Alma"
+    }
+  ],
+  "videos": []
+}

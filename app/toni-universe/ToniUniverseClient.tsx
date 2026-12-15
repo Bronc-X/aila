@@ -30,6 +30,19 @@ type ToniUniverseClientProps = {
   homeMode?: boolean;
 };
 
+type HomeStory = {
+  href: string;
+  image?: string;
+  video?: string;
+  alt: string;
+  kicker: string;
+  title: string;
+  size: "portrait" | "landscape" | "square";
+  align: "start" | "end" | "full";
+  position?: string;
+  eager?: boolean;
+};
+
 const layerOptions: Array<{ id: LayerFilter; label: string; english: string }> = [
   { id: "all", label: "全局", english: "ALL" },
   { id: "delivery", label: "交付链", english: "DELIVERY" },
@@ -76,6 +89,145 @@ const capabilityCount = universe.nodes.filter((node) => node.layer === "capabili
 const commercialCount = universe.nodes.filter((node) => node.layer === "commercial").length;
 const proofCount = universe.nodes.filter((node) => node.layer === "proof").length;
 const LEFT_RAIL_GUIDE_KEY = "aila-fde-left-rail-guide-seen";
+const FDE_PLATFORM_URL = "https://int-champagne-zealand-antique.trycloudflare.com";
+const homeLeftStories: HomeStory[] = [
+  {
+    href: "/work/fde-workflow-runner.html?case=crossborder",
+    image: "/fde/campaign-v3/light/fde-key-visual-2026-07-17.png",
+    video: "/reels/fde-workflow.mp4",
+    alt: "企业 FDE 交付生产系统视觉",
+    kicker: "FDE DELIVERY",
+    title: "交付生产系统",
+    size: "portrait",
+    align: "full",
+    eager: true,
+  },
+  {
+    href: "/work/dewu-image",
+    image: "/projects/dewu/result.png",
+    video: "/reels/dewu.mp4",
+    alt: "得物生图批量审片工作台",
+    kicker: "IMAGE PRODUCTION",
+    title: "得物生图工作流",
+    size: "square",
+    align: "end",
+    position: "top center",
+  },
+  {
+    href: "/work/lotus",
+    image: "/brand/toni-lotus/lotus-runtime-project-card.png",
+    alt: "LOTUS Runtime 品牌系统",
+    kicker: "AGENT RUNTIME",
+    title: "LOTUS Runtime",
+    size: "landscape",
+    align: "full",
+  },
+];
+const homeRightStories: HomeStory[] = [
+  {
+    href: "/lusie/ai",
+    image: "/lusie/concept-previews/modern-fighter-preview.png",
+    video: "/reels/lusie.mp4",
+    alt: "toni.asia 品牌视觉系统",
+    kicker: "TONI.ASIA",
+    title: "品牌与联系",
+    size: "square",
+    align: "full",
+    eager: true,
+  },
+  {
+    href: "/work/video-platform",
+    image: "/projects/video-platform/home.png",
+    alt: "图生视频平台工作台",
+    kicker: "PRODUCT SYSTEM",
+    title: "图生视频平台",
+    size: "landscape",
+    align: "start",
+    position: "top left",
+  },
+  {
+    href: "/work/antianxiety",
+    image: "/now/antianxiety-01-dashboard.png",
+    alt: "AntiAnxiety 数字孪生仪表盘",
+    kicker: "DIGITAL TWIN",
+    title: "AntiAnxiety",
+    size: "landscape",
+    align: "full",
+  },
+];
+
+function HomeStoryLink({ story }: { story: HomeStory }) {
+  const isLusieReel = story.video === "/reels/lusie.mp4";
+  const reelRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const reel = reelRef.current;
+    if (!reel || !story.video) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      reel.pause();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          void reel.play().catch(() => undefined);
+        } else {
+          reel.pause();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(reel);
+
+    return () => {
+      observer.disconnect();
+      reel.pause();
+    };
+  }, [story.video]);
+
+  return (
+    <Link
+      href={story.href}
+      className={styles.homeStory}
+      data-size={story.size}
+      data-align={story.align}
+    >
+      <span className={styles.homeStoryVisual}>
+        {story.video ? (
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload={story.eager ? "auto" : "metadata"}
+            poster={story.image}
+            aria-hidden="true"
+            ref={reelRef}
+          >
+            <source src={story.video} type="video/mp4" />
+          </video>
+        ) : story.image ? (
+          <Image
+            src={story.image}
+            alt={story.alt}
+            fill
+            loading={story.eager ? "eager" : "lazy"}
+            sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 22vw"
+            style={{ objectPosition: story.position ?? "center" }}
+          />
+        ) : null}
+      </span>
+      <span className={styles.homeStoryCaption}>
+        <small>{isLusieReel ? "LUSIE / AI WORKSPACE" : story.kicker}</small>
+        <strong>{isLusieReel ? "Concept to model" : story.title}</strong>
+        <ArrowUpRight size={13} aria-hidden="true" />
+      </span>
+    </Link>
+  );
+}
 
 function nodeMatchesView(node: UniverseNode, layerFilter: LayerFilter, query: string) {
   if (node.layer === "core") return true;
@@ -388,7 +540,7 @@ export default function ToniUniverseClient({ homeMode = false }: ToniUniverseCli
   }
 
   return (
-    <main className={styles.page} ref={pageRef}>
+    <main className={styles.page} ref={pageRef} data-home-mode={homeMode ? "true" : undefined}>
       <nav className={styles.nav} aria-label="FDE Delivery Galaxy navigation">
         <div className={styles.navBrand}>
           {homeMode ? (
@@ -401,32 +553,73 @@ export default function ToniUniverseClient({ homeMode = false }: ToniUniverseCli
               Toni
             </Link>
           )}
-          <div className={styles.navTitle}>
-            <span>TONI // FDE DELIVERY GALAXY</span>
+          {!homeMode ? (
+            <div className={styles.navTitle}>
+              <span>TONI // FDE DELIVERY GALAXY</span>
+            </div>
+          ) : null}
+        </div>
+        {homeMode ? (
+          <div className={`${styles.navLinks} ${styles.homeNavLinks}`}>
+            <a
+              href={FDE_PLATFORM_URL}
+              className={styles.platformShortcut}
+              aria-label="进入企业 FDE Platform"
+              title="进入企业 FDE Platform"
+            >
+              FDE PLATFORM
+              <ArrowUpRight size={11} aria-hidden="true" />
+            </a>
+            <Link href="/toni-universe">图谱</Link>
+            <Link href="/fde/materials">宣传物料</Link>
+            <Link href="/work">作品</Link>
+            <Link href="/contact">联系</Link>
           </div>
-        </div>
-        <div className={styles.navLinks}>
-          <Link href="/ai-learning">AI LEARNING</Link>
-          <a
-            href="/work/fde-case-library.html?case=immigration&section=31"
-            className={styles.caseShortcut}
-            aria-label="移民 FDE 进场资料包（30 件）"
-            title="移民 FDE 进场资料包（30 件）"
-          >
-            移民 FDE
-            <ArrowUpRight size={11} aria-hidden="true" />
-          </a>
-          <Link href="/fde/materials">宣传物料</Link>
-          <Link href="/work">作品</Link>
-          <Link href="/tools">AILA 系统</Link>
-          <Link href="/case-library">案例库</Link>
-          <Link href="/contact">关于 / 联系</Link>
-        </div>
+        ) : (
+          <div className={styles.navLinks}>
+            <a
+              href={FDE_PLATFORM_URL}
+              className={styles.platformShortcut}
+              aria-label="进入企业 FDE Platform"
+              title="进入企业 FDE Platform"
+            >
+              FDE PLATFORM
+              <ArrowUpRight size={11} aria-hidden="true" />
+            </a>
+            <Link href="/ai-learning">AI LEARNING</Link>
+            <a
+              href="/work/fde-case-library.html?case=immigration&section=31"
+              className={styles.caseShortcut}
+              aria-label="移民 FDE 进场资料包（30 件）"
+              title="移民 FDE 进场资料包（30 件）"
+            >
+              移民 FDE
+              <ArrowUpRight size={11} aria-hidden="true" />
+            </a>
+            <Link href="/fde/materials">宣传物料</Link>
+            <Link href="/work">作品</Link>
+            <Link href="/tools">AILA 系统</Link>
+            <Link href="/case-library">案例库</Link>
+            <Link href="/contact">关于 / 联系</Link>
+          </div>
+        )}
       </nav>
 
       <span className={styles.srOnly} aria-live="polite">
         已选择：{selectedNode.title}
       </span>
+
+      {homeMode ? (
+        <aside className={`${styles.homeRail} ${styles.homeRailLeft}`} aria-label="精选业务与产品">
+          <div className={styles.homeRailIntro}>
+            <small>TONI / SELECTED WORK</small>
+            <p>从真实业务现场出发，把一次交付沉淀成下一次可以继续使用的系统。</p>
+          </div>
+          {homeLeftStories.map((story) => (
+            <HomeStoryLink key={story.href} story={story} />
+          ))}
+        </aside>
+      ) : null}
 
       <section className={styles.stage} ref={stageRef}>
         <section className={styles.sceneRegion} aria-label="Enterprise FDE cosmic relationship map">
@@ -451,6 +644,19 @@ export default function ToniUniverseClient({ homeMode = false }: ToniUniverseCli
 
         <div className={styles.vignette} aria-hidden="true" />
         <div className={styles.scanField} aria-hidden="true" />
+
+        {homeMode ? (
+          <>
+            <div className={styles.homeFixedMark} aria-hidden="true">
+              <strong>TONI</strong>
+              <span>FDE DELIVERY GALAXY</span>
+            </div>
+            <Link href="/toni-universe" className={styles.homeAtlasLink}>
+              打开完整图谱
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+          </>
+        ) : null}
 
         <button
           type="button"
@@ -666,6 +872,21 @@ export default function ToniUniverseClient({ homeMode = false }: ToniUniverseCli
           </div>
         </section>
       </section>
+
+      {homeMode ? (
+        <aside className={`${styles.homeRail} ${styles.homeRailRight}`} aria-label="精选品牌与项目">
+          {homeRightStories.map((story) => (
+            <HomeStoryLink key={story.href} story={story} />
+          ))}
+          <div className={styles.homeRailOutro}>
+            <p>图谱保持在中心。作品、系统与现场证据从两侧经过。</p>
+            <Link href="/case-library">
+              浏览案例库
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
+          </div>
+        </aside>
+      ) : null}
 
       <aside className={styles.personalOrbit} data-muted={detailsOpen} aria-label="Toni 的个人轨道">
         <div className={styles.personalOrbitHeader}>
